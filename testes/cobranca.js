@@ -2,7 +2,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'js');
 const fontes = fs.readdirSync(dir).map(f => fs.readFileSync(path.join(dir, f), 'utf8')).join('\n');
 const ctx = vm.createContext({ fontes, console, process, localStorage: { setItem() { }, getItem() { return null; } } });
-let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'legado', 'tentacao', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
+let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'casos', 'derrota', 'conduta', 'palacio', 'legado', 'tentacao', 'precos', 'resumo', 'dinheiro', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
 src += `
 let falhas = 0, n = 0; const ok = (c, t) => { n++; if (!c && ++falhas < 15) console.log('FALHA', t); }, ruim = /undefined|NaN|null|\\[object/;
 const volta = () => { G = JSON.parse(JSON.stringify(G)); }, novo = (pais, dif = 1.1) => { novoJogo({ pais, dif, nome: 'Teste', g: 'f', idade: 45, e: 0, c: 0, origem: 'medico', partido: PAISES[pais].partidoRegime || PAISES[pais].partidos[0].s }); G.fila = []; G.p.rel = G.p.infl = 90; for (const x of NIVEIS) G.p.fama[x] = 60; };

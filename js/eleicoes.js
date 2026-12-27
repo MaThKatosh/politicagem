@@ -24,7 +24,7 @@ function podeCandidatar(c) {
   if (G.ineleg > G.t) r.push(`Inelegível até ${data(G.ineleg)}.`);
   const idade = p.idade + Math.floor(falta / 12); if (idade < c.idade) r.push(`Idade mínima: ${c.idade} anos.`);
   const semP = !p.partido; if (semP && (PA().indep === 'nao' || c.semIndep || (PA().indep === 'local' && c.nivel !== 'cidade'))) r.push('Exige filiação partidária.');
-  if (!G.flags.semLimite) { if (c.total && (G.mandatos[c.id] || 0) >= c.total) r.push(`Limite de ${pl(c.total, 'mandato', 'mandatos')} na vida.`); if (c.cons && G.cargo?.id === c.id && (G.seguidos[c.id] || 0) >= c.cons) r.push(c.cons === 1 ? 'Reeleição imediata proibida.' : `Limite de ${c.cons} mandatos seguidos.`); }
+  if (!G.flags.semLimite) { if (c.total && (G.mandatos[c.id] || 0) >= c.total) r.push(`Limite de ${pl(c.total, 'mandato', 'mandatos')} na vida.`); if (c.cons && (G.cargo?.id === c.id || emendou(c.id, tE)) && (G.seguidos[c.id] || 0) >= c.cons) r.push(c.cons === 1 ? 'Reeleição imediata proibida.' : `Limite de ${c.cons} mandatos seguidos.`); }
   if (c.bencao && G.regime !== 'democracia' && p.reg < c.bencao) r.push(`Precisa da bênção do regime (relação ${c.bencao}+).`);
   const minRel = 12 + c.grau * 5; if (p.partido && p.hier < 4 && p.rel < minRel) r.push(`O partido nega a legenda (prestígio ${minRel}+, você tem ${Math.round(p.rel)}).`);
   if (G.camp) r.push('Você já tem uma candidatura.'); if (G.eleito) r.push('Você já foi eleito e aguarda a posse.');
@@ -43,8 +43,8 @@ function candidatar(id) {
   if (autoritario() && PA().partidoRegime && p.partido !== PA().partidoRegime && chance(clamp((c.grau * 9 + p.fama.nacao * 0.4 - p.reg * 0.8), 3, 80))) { ef({ gr: { jovens: 4, media: 3 }, reg: -4, fama: 4 }); G.flags['barrado_' + id] = calDoCargo(c); noticia(`Autoridade eleitoral barra candidatura de ${p.n}.`, -1); return { ok: false, txt: 'A autoridade eleitoral encontrou "assinaturas irregulares" e barrou sua candidatura. Todo mundo entendeu o recado.' }; }
   const n = c.grau >= 8 ? 5 : c.grau >= 5 ? 4 : 3, inc = G.chefe[c.nivel]; let ps = G.partidos.filter(q => q.s !== p.partido && q.f > 0.5).sort((a, b) => b.f * rnd(0.6, 1.4) - a.f * rnd(0.6, 1.4)).slice(0, n);
   if (PA().partidoRegime && G.regime !== 'democracia' && p.partido !== PA().partidoRegime && !ps.some(q => q.s === PA().partidoRegime)) ps[ps.length - 1] = part(PA().partidoRegime);
-  const nomes = [p.n]; const adv = ps.map(q => { let x = c.tipo === 'exec' && inc && inc.p === q.s && !inc.fimCiclo ? inc : politico(q.s, c.nivel, c.id); for (let i = 0; i < 9 && x !== inc && nomes.includes(x.n); i++) x = politico(q.s, c.nivel, c.id); nomes.push(x.n); return { n: x.n, g: x.g, v: x.v, real: x.real, p: q.s, atual: x === inc, fz: 1.12 * G.dif * Math.exp(normal() * 0.24) * (0.8 + c.grau * 0.1) * fatorPartido(q) * reacaoRivais(c) * (x === inc ? 0.72 + x.aprov / 130 : 1) }; });
-  G.camp = { cargo: id, cal: c.cal, pts: 0, adv, temas: [], debates: 0 }; const lp = c.indireta || G.regime === 'partido_unico' ? [] : sorteiaPromessas(c); if (emLugares()) abrir('camp_tema', { l: temasSugeridos() }); if (lp.length) abrir('promessas', { l: lp, n: 1 }); txt += rivalNaDisputa(c).trim() + ' ';
+  const nomes = [p.n, inc?.n, rv()?.n]; const adv = ps.map(q => { let x = c.tipo === 'exec' && inc && inc.p === q.s && !inc.fimCiclo ? inc : politico(q.s, c.nivel, c.id); for (let i = 0; i < 9 && x !== inc && nomes.includes(x.n); i++) x = politico(q.s, c.nivel, c.id); if (x !== inc && nomes.includes(x.n)) x = pessoa({ p: q.s }); nomes.push(x.n); return { n: x.n, g: x.g, v: x.v, real: x.real, p: q.s, atual: x === inc, fz: 1.12 * G.dif * Math.exp(normal() * 0.24) * (0.8 + c.grau * 0.1) * fatorPartido(q) * reacaoRivais(c) * (x === inc ? 0.72 + x.aprov / 130 : 1) }; });
+  G.camp = { cargo: id, cal: c.cal, pts: 0, adv, temas: [], debates: 0 }; const lp = c.indireta || G.regime === 'partido_unico' ? [] : sorteiaPromessas(c); if (emLugares()) abrir('camp_tema', { l: temasSugeridos() }); if (lp.length) abrir('promessas', { l: lp, n: 1 }); txt += rivalNaDisputa(c).trim() + ' '; txt += heranCam().trim() + ' '; txt += abreFundo(id).trim() + ' ';
   if (PA().desinc && ehExec() && G.cargo.id !== id) { sairDoCargo('desincompatibilização para disputar outro cargo'); txt += 'Como manda a lei, você deixou o cargo atual para poder concorrer. '; }
   noticia(`${p.n} lança candidatura a ${nomeCargo(id)}.`, 1); ef({ fama: 4, nivel: nivelVoto(c), estr: 4 });
   return { ok: true, txt: txt + `Candidatura a ${nomeCargo(id)} registrada. A votação é em ${data(G.cal[c.cal])}.` };
@@ -64,26 +64,26 @@ function apurar() {
   let venc = r.l[0]; const [a, b] = r.l;
   const direto = a.pct > 50 || (c.regra4540 && (a.pct >= 45 || (a.pct >= 40 && a.pct - b.pct >= 10)));
   if (c.turnos === 2 && !direto) {
-    if (!a.eu && !b.eu) { out.ganhou = false; out.l2 = null; out.fora = true; return out; }
+    const dentro = a.eu || b.eu; if (!dentro) out.fora = true; // os dois finalistas disputam mesmo sem você
     let va = a.pct, vb = b.pct; const pos = x => x.eu ? G.p : part(x.p) || { e: 0, c: 0 };
-    for (const x of r.l.slice(2)) { const da = dist(pos(x), pos(a)) + 25, db = dist(pos(x), pos(b)) + 25; let qa = db / (da + db); const peu = (pop() - 45) / 160; qa = clamp(qa + (a.eu ? peu : -peu), 0.08, 0.92); va += x.pct * qa * 0.9; vb += x.pct * (1 - qa) * 0.9; }
+    for (const x of r.l.slice(2)) { const da = dist(pos(x), pos(a)) + 25, db = dist(pos(x), pos(b)) + 25; let qa = db / (da + db); const peu = (pop() - 45) / 160; qa = clamp(qa + (a.eu ? peu : b.eu ? -peu : 0), 0.08, 0.92); va += x.pct * qa * 0.9; vb += x.pct * (1 - qa) * 0.9; }
     const s = va + vb; va = va / s * 100 + normal() * 1.2; vb = 100 - va; out.l2 = [{ n: a.n, p: a.p, eu: a.eu, pct: va }, { n: b.n, p: b.p, eu: b.eu, pct: vb }].sort((x, y) => y.pct - x.pct); venc = va > vb ? a : b;
   }
   if (c.colegio) { const eu = r.l.find(x => x.eu), op = r.l.find(x => !x.eu), sh = eu.pct / (eu.pct + op.pct); const ev = Math.round(clamp(269 + (sh - 0.5) * 2600 + normal() * 26, 3, 535)); out.ev = [ev, 538 - ev, op.n]; venc = ev >= 270 ? eu : op; }
   out.ganhou = !!venc.eu; out.venc = { n: venc.n, p: venc.p }; out.vencG = venc.g; out.vencReal = venc.real; out.reeleito = venc.atual; return out;
 }
 function tickEleicoes() {
-  if (G.camp) { G.camp.pts = Math.max(0, G.camp.pts * 0.9) + campanhaPt(); const f = G.cal[G.camp.cal] - G.t; G.camp.adv.forEach(a => a.fz *= Math.exp(0.022 + normal() * 0.05)); if (f > 0 && f <= 4 && chance(65) && !cargoDef(G.camp.cargo).indireta && G.camp.debates < 3) { G.camp.debates++; abrir('debate', {}); } }
+  if (G.camp) { G.camp.pts = Math.max(0, G.camp.pts * 0.9) + campanhaPt(); const f = G.cal[G.camp.cal] - G.t; G.camp.adv.forEach(a => a.fz *= Math.exp(0.022 + normal() * 0.05)); if (f > 0 && f <= 4 && chance(65) && !cargoDef(G.camp.cargo).indireta && G.camp.debates < 2) { G.camp.debates++; abrir('debate', {}); } }
   tickRivais(); if (G.camp && G.cal[G.camp.cal] > G.t) tickCampanha();
   for (const k in PA().cal) if (G.cal[k] === G.t) {
     G.cal[k] += PA().cal[k].p * 12;
-    if (G.regime === 'ditadura' || G.dit) { noticia(`${PA().cal[k].n}: urnas não abrem neste ano.`, -1); continue; }
+    if (G.regime === 'ditadura' || G.dit) { noticia(`${PA().cal[k].n}: urnas não abrem neste ano.`, -1); if (G.camp?.cal === k) anulaUrnas(); continue; }
     if (G.regime === 'partido_unico') { noticia(`Abre o ${PA().cal[k].n} em ${PA().capital}.`); sortearCasa('nacao'); continue; }
     let res = null, enfrentou = false, depois = null;
     if (G.camp?.cal === k && !G.pres && !G.exilio) {
       res = apurar(); const c = cargoDef(res.cargo); G.promNova = res.ganhou ? G.camp.prom || [] : null; const camp = G.camp; G.camp = null; votoRecebido(res); enfrentou = !!camp.rv; depois = () => rivalNasUrnas(res, camp);
-      if (res.ganhou) { crescer('car', 38); conquista('primeira'); if (G.hist.some(h => h.fim === 'prisão')) conquista('volta'); if (c.posse) { G.eleito = { id: c.id, em: G.t + c.posse }; if (G.cargo) G.cargo.fim = Math.max(G.cargo.fim, G.t + c.posse); } else assumir(c.id); ef({ rel: 6, infl: 5, pop: 2 }); G.p.caixa *= 0.2; noticia(`${G.p.n} é ${gen('eleito', 'eleita')} ${nomeCargo(c.id)}.`, 1); }
-      else { crescer('car', 10); ef({ rel: -4, estr: 8, infl: -2 }); G.p.caixa *= 0.2; noticia(`${G.p.n} perde a disputa para ${nomeCargo(c.id)}.`, -1); }
+      if (res.ganhou) { crescer('car', 38); conquista('primeira'); if (G.hist.some(h => h.fim === 'prisão')) conquista('volta'); if (c.posse) { G.eleito = { id: c.id, em: G.t + c.posse }; if (G.cargo) G.cargo.fim = Math.max(G.cargo.fim, G.t + c.posse); } else assumir(c.id); ef({ rel: 6, infl: 5, pop: 2 }); fechaCampanha(); noticia(`${G.p.n} é ${gen('eleito', 'eleita')} ${nomeCargo(c.id)}.`, 1); }
+      else { crescer('car', 10); ef({ rel: -4, estr: 8, infl: -2 }); fechaCampanha(); noticia(`${G.p.n} perde a disputa para ${nomeCargo(c.id)}.`, -1); G.camLivre = true; }
       abrir('resultado', { r: res, t: G.t }); depois();
     }
     planoPt(k); const antes = fotoPt(k); renovar(k, res); balancoPt(k, antes, res); carreiraRival(k, enfrentou);

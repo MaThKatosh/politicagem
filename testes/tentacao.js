@@ -1,7 +1,7 @@
 // Crimes só por oportunidade: nenhum botão, propostas nas situações certas, na frequência certa, com saída honesta.
 const vm = require('vm'), fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'js');
 const tela = fs.readFileSync(path.join(dir, 'ui.js'), 'utf8'), ctx = vm.createContext({ tela, console, process, localStorage: { setItem() { }, getItem() { return null; } } });
-let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'legado', 'tentacao', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
+let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'casos', 'derrota', 'conduta', 'palacio', 'legado', 'tentacao', 'precos', 'resumo', 'dinheiro', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
 src += `
 let falhas = 0, n = 0; const ok = (c, t) => { n++; if (!c && ++falhas < 15) console.log('FALHA', t); }, ruim = /undefined|NaN|\\bnull\\b|\\[object/;
 const novo = cargo => { do novoJogo({ pais: 'br', dif: 1.1, nome: 'Teste', g: 'f', idade: 45, e: 0, c: 0, origem: 'medico', partido: 'PSD' }); while (!PA().casas.cidade); G.fila = []; if (cargo) assumir(cargo); G.fila = []; };

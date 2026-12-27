@@ -13,11 +13,18 @@ Para jogar: dois cliques em `Jogar Politicagem.bat` (ou em `index.html`). Não p
 - `js/sala.js`: governar por decisões (a equipe traz o problema, o orçamento muda por trás), prioridades e crises em capítulos.
 - `js/gente.js`: pessoas inventadas com memória (`G.elenco`) e a família (`G.fam`).
 - `js/cpi.js`: comissão de investigação, delação e depoimento.
-- `js/legado.js`: hora de parar, epílogo e herdeiro no mesmo mundo.
+- `js/legado.js`: hora de parar, epílogo e herdeiro no mesmo mundo. `minhaHistoria` escolhe o que contar no fim; a imagem para baixar é feita por `imagemCarreira`, em `js/ui.js`.
 - `js/rotina.js`: situações que surgem das ações do dia a dia, casos para resolver, o que cada público recebeu (`G.feito`) e o cansaço da repetição.
 - `js/campanha.js`: a campanha eleitoral (temas, sete lugares, situações nas visitas e os movimentos do adversário).
 - `js/autoria.js`: leis criadas pelo jogador (`AREAS`, `ALCANCE`, `PAGA`) e os pedidos do partido.
 - `js/trajetoria.js`: eleitores fiéis, o que pesa em cada eleição e as escolhas que voltam anos depois. Para criar uma volta, ligue a opção em `ECOS` e escreva o acontecimento `eco_`.
+- `js/casos.js`: casos novos da equipe, continuações (`SEQ`), relatórios, balanço do mandato (`balanco`) e consequências de governo que voltam anos depois.
+- `js/derrota.js`: os quatro caminhos de quem perde o cargo (`CAMINHOS`), com ações, acontecimentos e o efeito na eleição seguinte (`heranCam`).
+- `js/conduta.js`: o que você faz muda o que acontece com você. `CONDUTA` multiplica a chance de cada acontecimento.
+- `js/palacio.js`: o jeito próprio do governador e do presidente, a marca do mandato (`MARCAS`) e os casos e crises de cada um.
+- `js/precos.js`: o preço das opções que eram boas demais e as dicas de quem ganha e quem perde (`PRECOS`).
+- `js/resumo.js`: os assuntos pequenos que vão para "Assuntos do mês" (`PEQUENOS`), em vez de abrir janela.
+- `js/dinheiro.js`: contas separadas, extrato, preços por cargo (`PORTE`), fundo eleitoral, dívida e o cofre do governo.
 - `js/rival.js`: o rival fixo (sempre inventado), as ações contra ele e os acontecimentos dele.
 - `js/cobranca.js`: promessas, dedicação ao mandato e reação dos adversários. Os ajustes de cada dificuldade ficam em `porDif([tranquila, normal, implacável])`.
 - `js/debate.js`: perguntas, rodadas e placar dos debates de campanha. Para criar uma pergunta, acrescente uma linha em `DEBATES`.
@@ -32,6 +39,12 @@ Para jogar: dois cliques em `Jogar Politicagem.bat` (ou em `index.html`). Não p
 
 ## Testes (precisa do Node)
 - `bash testes/tudo.sh 18`: joga centenas de carreiras sozinho e mostra o equilíbrio.
+- `node testes/correcoes.js`: repete cada bug já corrigido e confere que não voltou.
+- `node testes/carreira.js`: confere casos sem repetição, balanço do mandato, memória, caminhos da derrota e final.
+- `node testes/conduta.js`: compara a vida de um honesto e de um corrupto, e confere se nenhum nome se repete entre os arquivos.
+- `node testes/palacio.js`: confere governador, presidente e a marca do mandato.
+- `node testes/resumo.js`: confere os assuntos do mês e o que a equipe resolve sozinha.
+- `node testes/dinheiro.js`: confere se o extrato fecha, o fundo, a dívida e o cofre.
 - `node testes/debate.js`: joga milhares de debates e mostra quem costuma ganhar.
 - `node testes/partido.js`: mede quanto um partido cresce com e sem trabalho, e confere fusões e trocas de cadeira.
 - `node testes/eventos.js 1/4` (até `4/4`): roda uma parte do teste de eventos; as quatro podem rodar ao mesmo tempo.

@@ -30,7 +30,13 @@ const governa = () => (ehExec() || !!pastaMin()) && !G.pres && !G.exilio;
 const quemTraz = k => { const m = ehExec() ? G.gab[k] : null; return m ? { k, n: m.n, g: m.g, b: Math.round((m.comp - 50) * 0.25) } : { k, n: '', g: 'm', b: ehExec() ? -10 : Math.round(G.p.attr.ges * 2 - 4) }; };
 const cargoAux = g => meuNivel() === 'nacao' ? (g === 'f' ? 'ministra' : 'ministro') : (g === 'f' ? 'secretária' : 'secretário');
 const abreFala = p => p.n ? `${p.n}, ${cargoAux(p.g)} ${p.k === 'infra' || p.k === 'social' ? 'de' : 'da'} ${PASTAS[p.k][0]}, entra na sala. ` : ehExec() ? `Ninguém comanda a área de ${PASTAS[p.k]?.[0] || 'governo'}, e o problema subiu direto para você. ` : 'A sua equipe técnica pede uma decisão. ';
-const mesa = (pasta, tit, txt, ops, nv) => ({ pasta, nv, dado: () => quemTraz(pasta), tit: () => tit, txt: p => abreFala(p) + txt, op: p => ops.map(o => opDec(o, p)) });
+// quem traz o caso e o estado da área mudam o que é dito
+function climaCaso(p) {
+  if (!ehExec() || !p.k || !PASTAS[p.k]) return ''; const a = areaDe(p.k), nm = PASTAS[p.k][0], de = /^(infra|social)$/.test(p.k) ? 'de' : 'da', m = G.gab[p.k];
+  if (a.d < -3) return ` Desde a sua posse, a área ${de} ${nm} só caiu, e o assunto ficou mais pesado.`; if (a.v < 34) return ` Com a área ${de} ${nm} em crise, qualquer erro aparece.`; if (a.d > 5) return ' A área vem melhorando, e as pessoas esperam mais do mesmo.';
+  if (!m) return ''; return m.comp >= 72 ? ' Os números estão prontos, em uma página só.' : m.comp < 42 ? ' Os números não batem, e ninguém sabe explicar por quê.' : m.hon < 35 ? ' O jeito de falar é de quem já escolheu por você.' : '';
+}
+const mesa = (pasta, tit, txt, ops, nv) => ({ pasta, nv, dado: () => quemTraz(pasta), tit: () => tit, txt: p => abreFala(p) + txt + climaCaso(p), op: p => ops.map(o => opDec(o, p)) });
 Object.assign(EV, {
   // ---- economia
   gv_caixa: mesa('economia', 'A conta não fecha', 'O dinheiro previsto não entrou. Falta um pedaço para fechar o ano, e alguém vai reclamar de qualquer jeito.', [
@@ -203,13 +209,18 @@ Object.assign(EV, {
     ['Pedir o adiamento', { integ: 3, infl: -2 }, 'Conseguiu uma semana. Acharam quatro pegadinhas.'], ['Ler com a equipe até as duas', { estr: 7, infl: 3, dou: { media: 4 } }, 'Na página 612, um jabuti. Você tirou o jabuti.'], ['Votar com a maioria', { rel: 3 }, 'Depois a gente lê.', [40, { integ: -4, gr: { trab: -4 } }, 'Depois todo mundo leu. A página 612 tirava direitos de quem votou em você.']]]),
 });
 // ---------- quem aparece na sala ----------
-const cabeAqui = id => { const e = EV[id]; return !!e.pasta && id !== 'gv_ano' && (!e.nv || e.nv.includes(meuNivel())) && (!pastaMin() || pastaMin() === e.pasta); };
+const cabeAqui = id => { const e = EV[id]; return !!e.pasta && !e.seq && id !== 'gv_ano' && (!e.nv || e.nv.includes(meuNivel())) && (!pastaMin() || pastaMin() === e.pasta); };
 function decisaoPara(pasta) {
-  let l = Object.keys(EV).filter(k => cabeAqui(k) && (!pasta || EV[k].pasta === pasta)); const novas = l.filter(k => !(G.vistos[k] > G.t));
-  l = novas.length ? novas : l.sort((a, b) => G.vistos[a] - G.vistos[b]).slice(0, 1); return l.length ? esc(l) : null;
+  G.seq = (G.seq || []).filter(x => x.nv === meuNivel()); const s = G.seq.find(x => x.em <= G.t && (!pasta || EV[x.ev].pasta === pasta) && (!pastaMin() || pastaMin() === EV[x.ev].pasta)); if (s) return s.ev; // primeiro, o que ficou pendente
+  const l = Object.keys(EV).filter(k => cabeAqui(k) && (!pasta || EV[k].pasta === pasta) && !(G.vistos[k] > G.t)); return l.length ? esc(l) : null; // caso já visto não volta igual
 }
-function abrirDecisao(pasta) { const k = decisaoPara(pasta); if (!k) return false; G.vistos[k] = G.t + 70; abrir(k, EV[k].dado()); return true; }
-function chamarPasta(k) { if (!governa() || G.fila.length || !PASTAS[k] || G.ap < 1) return false; if (!decisaoPara(k)) return false; G.ap--; G.uso.mesa = (G.uso.mesa || 0) + 1; return abrirDecisao(k); }
+function abrirDecisao(pasta) {
+  const k = decisaoPara(pasta); if (k) { if (EV[k].seq) G.seq = G.seq.filter(x => x.ev !== k); G.vistos[k] = G.t + DESCANSO_CASO; abrir(k, EV[k].dado()); return true; }
+  const r = pasta ? [pasta].filter(temRelatorio) : Object.keys(PASTAS).filter(temRelatorio); if (!r.length) return false; const x = esc(r); (G.ultRel ??= {})[x] = G.t; abrir('gv_rel', { ...quemTraz(x), a: areaDe(x) }); return true;
+}
+const DESCANSO_CASO = 120; // meses até um caso poder voltar
+const temAssunto = k => !!decisaoPara(k) || temRelatorio(k);
+function chamarPasta(k) { if (!governa() || G.fila.length || !PASTAS[k] || G.ap < 1 || !temAssunto(k)) return false; G.ap--; G.uso.mesa = (G.uso.mesa || 0) + 1; return abrirDecisao(k); }
 function montarEquipe(jeito) {
   if (!ehExec()) return 0; let n = 0; for (const k in PASTAS) if (!G.gab[k]) { const l = candidatosPasta(), t = l[0], a = l.find(x => x.p) || t; nomear(k, jeito === 'tecnicos' ? t : jeito === 'aliados' ? a : n % 2 ? a : t); n++; } return n;
 }
@@ -217,7 +228,7 @@ function tickSala() {
   if (souLeg() && meuNivel() !== 'cidade' && !G.pres && !G.fim && !G.fila.length && chance(34)) { const l = Object.keys(EV).filter(k => k.startsWith('lg_') && !(G.vistos[k] > G.t)); if (l.length) { const k = esc(l); G.vistos[k] = G.t + 80; abrir(k); } return; }
   if (!governa() || G.fila.length || G.dit || G.fim) return; const m = G.t % 12, c = G.cargo;
   if (ehExec() && m === 9 && c.fim - G.t > 4 && G.anoOrc !== G.t) { G.anoOrc = G.t; abrir('gv_ano', EV.gv_ano.dado()); return; }
-  if (chance(ehExec() ? 48 : 38)) abrirDecisao();
+  tickMetas(); if (G.fila.length) return; if (chance(ehExec() ? 48 : 38)) abrirDecisao();
 }
 
 // ---------- crises em capítulos ----------
@@ -449,7 +460,7 @@ function tickCrise() {
     if (--c.m > 0) return;
     if (c.no !== 'fim') { abrir('crise', { id: c.id, no: c.no, cap: c.cap }); return; }
     const ok = c.c + normal() * 7 >= 60; (G.crises ??= []).push({ id: c.id, ok, t: G.t, cargo: c.cargo }); G.crise = null; G.ultCrise = G.t; if (ok && G.crises.filter(x => x.ok).length === 3) conquista('timoneiro');
-    noticia(ok ? `${CRISES[c.id].n}: crise superada.` : `${CRISES[c.id].n}: a crise termina mal.`, ok ? 1 : -1); abrir('crise_fim', { id: c.id, ok, cap: c.cap }); return;
+    noticia(ok ? `${CRISES[c.id].n}: crise superada.` : `${CRISES[c.id].n}: a crise termina mal.`, ok ? 1 : -1); abrir('crise_fim', { id: c.id, ok, cap: c.cap }); lembrar('eco_crise', 20, 90, { id: c.id, ok, cargo: c.cargo }, 2); return;
   }
   if (!G.cargo || G.camp || G.queda || G.guerra || G.pres || G.fila.length || G.t - G.cargo.ini < 4 || G.cargo.fim - G.t < 9 || G.t - (G.ultCrise ?? -99) < 9 || !chance(7)) return;
   const l = Object.keys(CRISES).filter(k => CRISES[k].cond()), usadas = G.crises || [], conta = k => usadas.filter(x => x.id === k).length; if (!l.length) return; const min = Math.min(...l.map(conta)); if (min > 0 && !chance(35)) return; iniciarCrise(esc(l.filter(k => conta(k) === min)));

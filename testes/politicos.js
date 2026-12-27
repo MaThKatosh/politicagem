@@ -1,7 +1,7 @@
 // Confere os políticos reais: partidos válidos, cargos certos no começo e nas eleições, nos 27 estados.
 const vm = require('vm'), fs = require('fs'), path = require('path'), dir = path.join(__dirname, '..', 'js');
 const ctx = vm.createContext({ console, process, localStorage: { setItem() { }, getItem() { return null; } } });
-let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'legado', 'tentacao', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
+let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'casos', 'derrota', 'conduta', 'palacio', 'legado', 'tentacao', 'precos', 'resumo', 'dinheiro', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
 src += `
 let falhas = 0, n = 0; const ok = (c, t) => { n++; if (!c && ++falhas < 15) console.log('FALHA', t); }, siglas = PAISES.br.partidos.map(p => p.s);
 const novo = (pais, estado, cidade, partido) => novoJogo({ pais, estado, cidade, nome: 'Teste Silva', g: 'f', idade: 40, e: 0, c: 0, origem: 'advogado', partido });

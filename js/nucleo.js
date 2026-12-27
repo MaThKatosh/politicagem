@@ -122,7 +122,9 @@ function ef(o) {
       case 'fama': addFama(v, o.nivel); chip('Fama', v); break;
       case 'nivel': break;
       case 'din': p.din += v; CHIPS.push({ t: 'Seu bolso', x: (v > 0 ? '+' : '') + din(v), bom: v > 0 }); break;
-      case 'caixa': p.caixa += v; CHIPS.push({ t: 'Caixa de campanha', x: (v > 0 ? '+' : '') + din(v), bom: v > 0 }); break;
+      case 'caixa': p.caixa += v; CHIPS.push({ t: 'Doações de campanha', x: (v > 0 ? '+' : '') + din(v), bom: v > 0 }); break;
+      case 'mand': p.mand = Math.max(0, (p.mand || 0) + v); CHIPS.push({ t: 'Caixa do mandato', x: (v > 0 ? '+' : '') + din(v), bom: v > 0 }); break;
+      case 'fundo': p.fundo = (p.fundo || 0) + v; CHIPS.push({ t: 'Fundo eleitoral', x: (v > 0 ? '+' : '') + din(v), bom: v > 0 }); break;
       case 'cx2': p.cx2 += v; CHIPS.push({ t: 'Caixa dois', x: (v > 0 ? '+' : '') + din(v), bom: v > 0 }); break;
       case 'infl': p.infl = clamp(p.infl + v); chip('Influência', v); break;
       case 'susp': p.susp = clamp(p.susp + v); chip('Suspeita pública', v, v < 0); break;
@@ -134,7 +136,7 @@ function ef(o) {
       case 'rel': if (p.partido) { p.rel = clamp(p.rel + v); chip('Prestígio no partido', v); } break;
       case 'reg': p.reg = clamp(p.reg + v); chip('Relação com o regime', v); break;
       case 'camp': if (G.camp) { G.camp.pts = clamp(G.camp.pts + v, 0, 160); chip('Força da campanha', v); } break;
-      case 'ind': { const e = G.ent[o.nivel || meuNivel()]; for (const i in v) { e.ind[i] = clamp(e.ind[i] + v[i]); chip(IND[i], v[i]); } break; }
+      case 'ind': { const e = G.ent[o.nivel || meuNivel()]; for (const i in v) { e.ind[i] = clamp(e.ind[i] + v[i]); i === 'contas' ? chipContas(v[i], o.nivel || meuNivel()) : chip(IND[i], v[i]); } break; }
       case 'base': { const e = G.ent[o.nivel || meuNivel()]; for (const i in v) { e.base[i] = subir(e.base[i], v[i]); e.ind[i] = clamp(e.ind[i] + v[i] * 0.25); chip(IND[i] + ' (com o tempo)', v[i]); } break; }
       case 'casa': for (const q of G.partidos) q.rel = clamp(q.rel + v); chip('Relação com os partidos', v); break;
       case 'mundo': for (const m in G.rel) G.rel[m] = clamp(G.rel[m] + v); chip('Imagem no exterior', v); break;
@@ -215,7 +217,7 @@ function novoJogo(cfg) {
   return G;
 }
 function filiar(s, quieto) {
-  const p = part(s), antigo = G.p.partido; G.p.partido = s; G.p.hier = 0; G.p.rel = clamp(38 - dist(G.p, p) * 0.1 + G.p.attr.art * 2, 12, 60);
+  const p = part(s), antigo = G.p.partido; G.p.partido = s; G.p.hier = 0; G.p.rel = clamp(38 - dist(G.p, p) * 0.1 + G.p.attr.art * 2, 12, 60); marcaPt();
   if (PA().partidoRegime && !quieto) G.p.reg = clamp(G.p.reg + (s === PA().partidoRegime ? 15 : -12));
   minhaCadeira(antigo);
 }
@@ -254,10 +256,18 @@ function montarGovernoNPC() { G.govcoal = G.chefe.nacao && part(G.chefe.nacao.p)
 const noGoverno = () => G.p.partido && !ehChefe() && G.govcoal.includes(G.p.partido);
 
 // ---------- mandato ----------
+// o último mandato neste cargo ia até perto desta data? Vale também para quem renunciou antes do fim
+function emendou(id, t) { const h = [...G.hist].reverse().find(x => x.id === id && x.ate); if (!h) return false; return (h.prev ?? h.de + (cargoDef(id)?.mandato || 48) * (G.seguidos[id] || 1)) > t - 6; }
+// golpe, fuga ou troca de partido: o que estava nas urnas deixa de valer
+function anulaUrnas() {
+  const tinha = G.camp ? 'candidatura' : G.eleito ? 'posse' : ''; G.camp = null; G.eleito = null; G.promNova = null; G.fila = G.fila.filter(x => !/^(debate|camp_|promessas)/.test(x.ev)); return tinha;
+}
+const exilar = () => { G.exilio = true; anulaUrnas(); G.golpe = null; };
+function largaCampanha() { if (!G.camp) return ''; const c = nomeCargo(G.camp.cargo); anulaUrnas(); noticia(`Sem o partido que a registrou, cai a candidatura de ${G.p.n} a ${c}.`, -1); return ` A sua candidatura a ${c} foi cancelada.`; }
 function assumir(id, o = {}) {
   const d = cargoDef(id), ant = G.cargo?.id, mesmo = ant === id;
   if (G.cargo && !mesmo) sairDoCargo('assumiu outro cargo', true);
-  G.mandatos[id] = (G.mandatos[id] || 0) + 1; G.seguidos[id] = mesmo || G.ultReeleicao === id ? (G.seguidos[id] || 0) + 1 : 1; G.ultReeleicao = id;
+  G.mandatos[id] = (G.mandatos[id] || 0) + 1; G.seguidos[id] = mesmo || emendou(id, G.t) ? (G.seguidos[id] || 0) + 1 : 1; G.ultReeleicao = id;
   const ent = G.ent[d.nivel];
   G.cargo = { id, ini: G.t, fim: o.fim || G.t + (d.mandato || 9999), ini0: { ...(mesmo && G.cargo ? G.cargo.ini0 : ent.ind) }, pasta: o.pasta || null };
   if (!mesmo) G.hist.push({ id, de: G.t, ate: null, como: o.como || 'eleição' });
@@ -275,16 +285,18 @@ function assumir(id, o = {}) {
   if (d.chefe) { conquista('topo'); if (G.p.prov < 8 && G.p.rabo < 5) conquista('limpo'); if (meuPartido()?.meu) conquista('presidenteproprio'); }
   if (!mesmo) noticia(`${G.p.n} assume como ${nomeCargo(id)}.`, 1);
   G.camp = G.camp && G.camp.cargo === id ? null : G.camp;
+  if (!mesmo && G.mem) for (const m of G.mem.filter(x => (x.w || 1) > 1 && x.p.cargo && x.p.cargo !== id).slice(0, 2)) m.em = Math.min(m.em, G.t + ri(4, 26)); // o cargo novo recebe contas do antigo
   ativarPromessas(id);
 }
 function sairDoCargo(motivo, quieto) {
+  mudaCaixa();
   if (!G.cargo) return; const d = meuCargo(), id = G.cargo.id;
-  if (/outro cargo/.test(motivo)) julgarPromessas(true); else G.prom = null;
-  const h = [...G.hist].reverse().find(x => x.id === id && !x.ate); if (h) { h.ate = G.t; h.fim = motivo; }
+  if (/outro cargo|renúncia|fuga/.test(motivo)) julgarPromessas(true); else G.prom = null; // largar o cargo não apaga o que foi prometido
+  const h = [...G.hist].reverse().find(x => x.id === id && !x.ate); if (h) { h.ate = G.t; h.fim = motivo; h.prev = G.cargo.fim; }
   if (d.tipo === 'exec') { G.chefe[d.nivel] = G.sucessor?.nivel === d.nivel ? G.sucessor.nv : novoChefe(d.nivel); G.sucessor = null; if (d.nivel === 'nacao') montarGovernoNPC(); G.gab = {}; G.coal = []; G.guerra = d.chefe ? null : G.guerra; }
-  if (d.chefe) { G.queda = null; G.dit = null; G.exchefe = true; }
+  if (d.chefe) { G.queda = null; G.dit = null; G.exchefe = true; fimDecreto(); }
   if (d.tipo === 'exec' || d.tipo === 'leg') G.projs = G.projs.filter(p => p.autor !== 'eu');
-  G.queda = null; G.cargo = null;
+  G.queda = null; G.cargo = null; G.balB = null;
   if (!quieto) noticia(`${G.p.n} deixa o cargo de ${nomeCargo(id)}: ${motivo}.`, -1);
 }
 function prender(meses, crime, o = {}) {
@@ -297,28 +309,20 @@ function fimDeJogo(tipo, texto) { if (!G.fim) G.fim = { tipo, texto, t: G.t }; }
 // ---------- tique mensal ----------
 function avancarMes() {
   if (G.fim || G.fila.length) return;
-  tickTrabalho(); G.t++; G.vistos.mes = 0;
+  fechaResumo(); tickTrabalho(); G.t++; G.vistos.mes = 0;
   const p = G.p;
   if ((G.t % 12) === p.aniv) p.idade++;
-  tickFinancas(); tickPessoa(); tickIndicadores(); tickGrupos(); tickNPC();
+  tickFinancas(); tickPessoa(); tickIndicadores(); tickCofre(); tickGrupos(); tickNPC();
   if (!G.pres && !G.exilio) { tickLegislativo(); tickQueda(); }
   tickJustica(); tickDitadura(); tickJunta(); tickGolpe(); tickGuerra(); tickCrime();
-  tickMandato(); if (!G.fim) tickEleicoes(); if (!G.fim) tickEventos();
+  tickMandato(); if (!G.fim) { tickCaminho(); tickEleicoes(); } if (!G.fim) tickEventos();
   for (const k in G.uso) { G.uso[k] *= 0.6; if (G.uso[k] < 0.15) delete G.uso[k]; }
   tickGestao(); tickMundo(); if (!G.fim) { tickPartido(); tickFieis(); tickRival(); tickMemoria(); }
-  if (!G.fim) { tickTentacao(); tickPromessas(); tickPedido(); tickRotina(); tickCrise(); tickCPI(); tickGente(); tickSala(); tickLegado(); }
+  if (!G.fim) { tickTentacao(); tickPromessas(); tickPedido(); tickRotina(); tickCrise(); tickCPI(); tickGente(); tickPalacio(); tickSala(); tickLegado(); } paraResumo();
   G.ap = G.apIni = apMax(); G.serie.push(Math.round(pop() * 10) / 10); if (G.serie.length > 240) G.serie.shift();
   if (media(G.ent.nacao) - soma(Object.values(G.ent.nacao.ini)) / 11 > 15 && G.exchefe !== undefined || (ehChefe() && media(G.ent.nacao) - soma(Object.values(G.ent.nacao.ini)) / 11 > 15)) conquista('milagre');
 }
-function tickFinancas() {
-  const p = G.p, c = meuCargo();
-  let r = c ? c.sal : G.pres ? 0 : 5; r -= 3 + (c ? c.sal * 0.35 : 0) + p.din * 0.0004 + Math.max(0, p.din - 600) * 0.002; // cargo maior, custo de vida maior
-  p.din += r;
-  for (const f in G.equipe) p.din -= G.equipe[f].sal;
-  if (p.din < -40 && Object.keys(G.equipe).length) { const f = esc(Object.keys(G.equipe)); noticia(`${G.equipe[f].n} pede as contas por salário atrasado.`, -1); delete G.equipe[f]; p.din = Math.max(p.din, -40); }
-  p.din = Math.max(p.din, -120);
-  if (G.p.hier === 4 && meuPartido()) p.caixa += meuPartido().f * 1.2;
-}
+const tickFinancas = () => tickContas(); // dinheiro.js
 function tickPessoa() {
   const p = G.p;
   p.estr = clamp(p.estr - 4 + grau() * 0.45 + (G.guerra ? 3 : 0) + (G.queda ? 3 : 0) + (G.proc ? 1.5 : 0));
@@ -371,11 +375,12 @@ function tickNPC() {
   const tot = soma(G.partidos.map(p => p.f)); if (tot) G.partidos.forEach(p => p.f = p.f / tot * 100);
 }
 function tickMandato() {
+  if (G.eleito && (G.exilio || G.pres || G.regime === 'ditadura' && !G.dit)) { noticia(`${G.p.n} não toma posse como ${nomeCargo(G.eleito.id)}.`, -1); G.eleito = null; }
   if (G.eleito && G.t >= G.eleito.em) { const e = G.eleito; G.eleito = null; assumir(e.id); abrir('posse', { id: e.id }); }
   else if (G.cargo && G.t >= G.cargo.fim && !G.dit) {
     const d = meuCargo(); if (d.via === 'maioria' && d.chefe) { G.cargo.fim = G.t + 12; return; }
     if (d.via === 'partido') { G.cargo.fim = G.t + 60; return; }
-    const id = G.cargo.id; sairDoCargo('fim do mandato'); abrir('fim_mandato', { id });
+    const id = G.cargo.id; sairDoCargo('fim do mandato'); abrir('fim_mandato', { id }); G.camLivre = true;
   }
   if (G.pres && G.t >= G.pres.fim) { G.pres = null; abrir('solto'); }
 }
@@ -391,11 +396,13 @@ function lerSave(slot) { try { return JSON.parse(localStorage.getItem(`${CHAVE}_
 function carregar(slot) { const s = lerSave(slot); if (!s) return false; G = s.G; ultId = s.ultId; atualizarSave(); return true; }
 // carreiras salvas antes de um partido entrar no jogo passam a tê-lo (as cadeiras vêm na próxima eleição)
 function atualizarSave() {
+  if (G.flags.poderes && !ehChefe()) fimDecreto();
+  if (G.exilio) anulaUrnas();
   for (const x of G.fila) if (x.ev === 'cobranca' && !x.p?.l) x.ev = 'crime_cobra'; // nome repetido em versões antigas
-  registrarLeis();
+  registrarLeis(); obraAntiga();
   for (const m in MUNDO) if (m !== G.pais) G.rel[m] ??= ri(42, 66);
   minhaCadeira();
-  if (G.pais !== 'br') return;
+  G.p.mand ??= G.pres || G.exilio ? 0 : porte()[0] * 3; G.p.fundo ??= 0; if (G.pais !== 'br') return;
   // as facções inventadas dão lugar às reais do estado, na mesma ordem e com a mesma relação com você
   if (!G.crime.fac.some(f => PA().crime.some(c => c[0] === f.n))) G.crime.fac = PA().crime.map(([n, poder], i) => ({ n, poder, rel: G.crime.fac[i]?.rel || 0 }));
   for (const o of PA().partidos) { const p = part(o.s); if (!p) { if (!G.fundidos?.includes(o.s)) G.partidos.push({ ...o, rel: ri(32, 50) }); } else if (!p.meu) { p.num = o.num; p.cor = o.cor; if (!(G.p.hier === 4 && G.p.partido === p.s)) { p.e = o.e; p.c = o.c; } } }

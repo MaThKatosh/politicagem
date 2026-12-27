@@ -2,18 +2,18 @@
 // O começo da carreira: leis, ações e acontecimentos de quem está sem cargo, na Câmara Municipal ou na prefeitura.
 Object.assign(LEIS, {
   postonoite: { n: 'Posto de saúde aberto à noite', d: 'Atendimento até as 22h para quem trabalha o dia todo.', nv: ['cidade'], e: -30, c: -5, base: { saude: 6 }, gr: { trab: 7, pobres: 5, serv: -2 }, contas: -6 },
-  merenda: { n: 'Merenda com produto da região', d: 'A escola compra comida de pequenos produtores locais.', nv: ['cidade', 'estado'], e: -20, c: 5, base: { educacao: 3, saude: 2, economia: 1 }, gr: { rural: 6, pobres: 5, jovens: 2 }, contas: -3 },
+  merenda: { n: 'Merenda com produto da região', d: 'A escola compra comida de pequenos produtores locais.', nv: ['cidade', 'estado', 'nacao'], e: -20, c: 5, base: { educacao: 3, saude: 2, economia: 1 }, gr: { rural: 6, pobres: 5, jovens: 2 }, contas: -3 },
   luz: { n: 'Iluminação nova em todas as ruas', d: 'Troca as lâmpadas antigas por LED, começando pelos bairros.', nv: ['cidade'], e: 5, c: 10, base: { seguranca: 4, infra: 3 }, gr: { media: 4, pobres: 4, trab: 3 }, contas: -5 },
-  cameras: { n: 'Câmeras com reconhecimento de rosto', d: 'Vigia ruas e praças para achar procurados.', nv: ['cidade'], e: 25, c: 50, base: { seguranca: 6, liberdade: -3 }, gr: { mil: 5, media: 6, emp: 4, jovens: -5 }, contas: -6 },
-  mototaxi: { n: 'Regras para moto por aplicativo', d: 'Libera o serviço, com curso, seguro e colete.', nv: ['cidade'], e: 20, c: -10, base: { emprego: 3, infra: 1, saude: -1 }, gr: { jovens: 6, pobres: 5, trab: 3, media: -2 }, contas: 1 },
-  fogos: { n: 'Fim dos fogos com barulho', d: 'Só fogos silenciosos, por causa de bebês, autistas e animais.', nv: ['cidade', 'estado'], e: 0, c: -25, base: { saude: 2, ambiente: 2 }, gr: { media: 5, jovens: 4, rural: -3, relig: -1 }, contas: 0 },
-  castracao: { n: 'Castração gratuita de cães e gatos', d: 'Um castramóvel que visita os bairros.', nv: ['cidade'], e: -10, c: -15, base: { saude: 2, ambiente: 3 }, gr: { jovens: 5, media: 4, pobres: 3 }, contas: -2 },
+  cameras: { n: 'Câmeras com reconhecimento de rosto', d: 'Vigia ruas e praças para achar procurados.', nv: ['cidade', 'estado'], e: 25, c: 50, base: { seguranca: 6, liberdade: -3 }, gr: { mil: 5, media: 6, emp: 4, jovens: -5 }, contas: -6 },
+  mototaxi: { n: 'Regras para moto por aplicativo', d: 'Libera o serviço, com curso, seguro e colete.', nv: ['cidade', 'estado', 'nacao'], e: 20, c: -10, base: { emprego: 3, infra: 1, saude: -1 }, gr: { jovens: 6, pobres: 5, trab: 3, media: -2 }, contas: 1 },
+  fogos: { n: 'Fim dos fogos com barulho', d: 'Só fogos silenciosos, por causa de bebês, autistas e animais.', nv: ['cidade', 'estado', 'nacao'], e: 0, c: -25, base: { saude: 2, ambiente: 2 }, gr: { media: 5, jovens: 4, rural: -3, relig: -1 }, contas: 0 },
+  castracao: { n: 'Castração gratuita de cães e gatos', d: 'Um castramóvel que visita os bairros.', nv: ['cidade', 'estado'], e: -10, c: -15, base: { saude: 2, ambiente: 3 }, gr: { jovens: 5, media: 4, pobres: 3 }, contas: -2 },
   iptu: { n: 'IPTU maior para imóvel vazio', d: 'Quem deixa prédio fechado paga mais a cada ano.', nv: ['cidade'], e: -55, c: -10, base: { igualdade: 3, contas: 3, infra: 1 }, gr: { emp: -9, pobres: 5, trab: 4, jovens: 4 }, contas: 7 },
-  aluguel: { n: 'Aluguel social', d: 'Ajuda temporária para quem perdeu a casa.', nv: ['cidade', 'estado'], e: -50, c: -10, base: { igualdade: 6 }, gr: { pobres: 9, relig: 2, media: -3 }, contas: -6 },
-  balcao: { n: 'Empresa aberta em um dia', d: 'Um só balcão e licença automática para negócio de baixo risco.', nv: ['cidade', 'estado'], e: 50, c: 0, base: { economia: 4, emprego: 3 }, gr: { emp: 7, media: 4, serv: -3 }, contas: 2 },
+  aluguel: { n: 'Aluguel social', d: 'Ajuda temporária para quem perdeu a casa.', nv: ['cidade', 'estado', 'nacao'], e: -50, c: -10, base: { igualdade: 6 }, gr: { pobres: 9, relig: 2, media: -3 }, contas: -6 },
+  balcao: { n: 'Empresa aberta em um dia', d: 'Um só balcão e licença automática para negócio de baixo risco.', nv: ['cidade', 'estado', 'nacao'], e: 50, c: 0, base: { economia: 4, emprego: 3 }, gr: { emp: 7, media: 4, serv: -3 }, contas: 2 },
   feiras: { n: 'Apoio a feiras e ambulantes', d: 'Ponto fixo, água, luz e licença barata.', nv: ['cidade'], e: -10, c: 0, base: { emprego: 3, economia: 1 }, gr: { pobres: 6, trab: 4, rural: 3, emp: -3 }, contas: -2 },
   mordomia: { n: 'Corte de verbas da Câmara', d: 'Menos assessores, sem carro oficial e sem diária para viagem.', nv: ['cidade'], e: 25, c: 0, base: { integridade: 5, contas: 2 }, gr: { media: 7, trab: 5, pobres: 4, serv: -3 }, contas: 3, odio: 22 },
-  corporais: { n: 'Câmeras no uniforme da polícia', d: 'Toda abordagem fica gravada.', nv: ['estado'], e: -15, c: -50, base: { seguranca: 2, liberdade: 4, integridade: 2 }, gr: { jovens: 7, pobres: 4, mil: -9 }, contas: -4 },
+  corporais: { n: 'Câmeras no uniforme da polícia', d: 'Toda abordagem fica gravada.', nv: ['estado', 'nacao'], e: -15, c: -50, base: { seguranca: 2, liberdade: 4, integridade: 2 }, gr: { jovens: 7, pobres: 4, mil: -9 }, contas: -4 },
   hospital: { n: 'Hospitais regionais', d: 'Cirurgia e UTI perto de casa, sem viagem até a capital.', nv: ['estado'], e: -25, c: 0, base: { saude: 7, infra: 1 }, gr: { rural: 7, pobres: 6, trab: 3 }, contas: -9 },
 });
 

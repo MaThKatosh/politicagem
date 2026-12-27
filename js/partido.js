@@ -28,6 +28,9 @@ function ptDe(s = G.p.partido) {
   }
   return G.pt[s];
 }
+// quanto o partido melhorou desde que você entrou: vale até 24 pontos na disputa interna
+const marcaPt = () => { const x = ptDe(); if (x) x.ent = { ap: x.ap, mil: x.mil, pres: x.pres, uni: x.uni }; };
+function trabalhoPt() { const x = ptDe(); if (!x) return 0; const a = x.ent || { ...x.ini, uni: 60 }; return clamp(soma(Object.keys(PT_PESO).map(k => (x[k] - (a[k] ?? x[k])) * PT_PESO[k])) * 1.6, -10, 24); }
 // quanto o partido está acima (ou abaixo) da força que o tamanho dele exige
 const folgaPt = s => { const x = ptDe(s); return x ? forcaPt(x) - x.k - raizPt(part(s || G.p.partido)) : 0; };
 const DEGRAUS = ['nanico', 'pequeno', 'médio', 'grande', 'o maior do país'];

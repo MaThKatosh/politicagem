@@ -60,11 +60,17 @@ const LEMBRA = 'Isso ainda pode voltar.';
 const ECOS = {
   mala: { 0: ['eco_mala', 80], 2: ['eco_gravou', 75] }, sobrinho: { 0: ['eco_sobrinho', 80] }, aliado: { 0: ['eco_defendeu', 75], 1: ['eco_abandonou', 80] },
   enchente: { 0: ['eco_lama', 75], 2: ['eco_doacoes', 85] }, greve: { 2: ['eco_greve', 75] }, jornalista: { 0: ['eco_jornalista', 65], 1: ['eco_silencio', 80] }, traidor: { 0: ['eco_livro', 70] },
-  buraco: { 0: ['eco_buraco', 60] }, fakenews: { 2: ['eco_robos', 80] }, celebridade: { 0: ['eco_celebridade', 60] }, crimebairro: { 2: ['eco_segredo', 80] }, milagreiro: { 0: ['eco_rio', 80], 1: ['eco_fabrica', 75] },
+  buraco: { 0: ['eco_buraco', 60] }, fakenews: { 2: ['eco_robos', 80] }, celebridade: { 0: ['eco_celebridade', 60] }, crimebairro: { 2: ['eco_segredo', 80, 14, 48, 3] }, milagreiro: { 0: ['eco_rio', 80], 1: ['eco_fabrica', 75] },
   apadrinha: { 0: ['eco_cacique', 85] }, br_centrao: { 0: ['eco_centrao', 75] }, br_bets: { 2: ['eco_bets', 80] }, br_emendas: { 2: ['eco_emenda', 75] }, pt_doador: { 1: ['eco_doador', 85] },
 };
-function lembrar(ev, min, max, p = {}) { G.mem ??= []; if (G.mem.length < 12 && !G.mem.some(m => m.ev === ev)) { G.mem.push({ ev, t: G.t, em: G.t + ri(min, max), p }); return true; } return false; }
-function anotaEscolha(id, i) { const e = ECOS[id]?.[i]; return !!e && chance(e[1]) && lembrar(e[0], 14, 48); }
+// w é o peso: com a memória cheia, uma lembrança pequena sai para dar lugar a uma importante, nunca o contrário
+const MAX_MEM = 16;
+function lembrar(ev, min, max, p = {}, w = 1) {
+  G.mem ??= []; if (G.mem.some(m => m.ev === ev)) return false;
+  if (G.mem.length >= MAX_MEM) { const f = [...G.mem].sort((a, b) => (a.w || 1) - (b.w || 1) || b.em - a.em)[0]; if ((f.w || 1) >= w) return false; G.mem.splice(G.mem.indexOf(f), 1); }
+  G.mem.push({ ev, t: G.t, em: G.t + ri(min, max), p, w }); return true;
+}
+function anotaEscolha(id, i) { const e = ECOS[id]?.[i]; return !!e && chance(e[1]) && lembrar(e[0], e[2] || 14, e[3] || 48, /^gv_/.test(id) ? { cargo: G.cargo?.id } : {}, e[4] || 1); }
 function tickMemoria() {
   if (!G.mem?.length || G.fila.length || G.pres || G.exilio || G.fim) return; const i = G.mem.findIndex(m => m.em <= G.t); if (i < 0) return;
   const m = G.mem.splice(i, 1)[0]; if (m.ev === 'eco_lei' && !Object.values(G.leis).some(l => l.includes(m.p.lei))) return; abrir(m.ev, { ...m.p, ha: G.t - m.t });

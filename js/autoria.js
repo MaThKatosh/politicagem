@@ -121,7 +121,7 @@ function ideiasPartido() {
   const mp = meuPartido(), l = []; if (!mp) return l; const n = meuNivel(), x = PTG(), poe = o => l.push({ ini: G.t, ...o });
   if (podeCriar() === true) {
     const ls = Object.keys(LEIS).filter(k => { const y = LEIS[k]; return !y.minha && !y.abuso && !y.anistia && !y.q && !y.constituinte && podePropor(k) === true && afinidadeLei(mp, k) > 62; });
-    if (ls.length) { const k = esc(ls), ap = chance(50); poe({ k: 'lei', lei: k, ap, m: ap ? 12 : 4, v: ap ? 2 : 1, t: `${ap ? 'Aprovar' : 'Apresentar'} a lei: ${LEIS[k].n}` }); }
+    if (ls.length) { const k = esc(ls), ap = chance(50); poe({ k: 'lei', lei: k, ap, m: ap ? 12 : 4, v: ap ? 2 : 1, t: `${ap ? 'Aprovar' : 'Apresentar'} a lei: ${tituloLei(k, n)}` }); }
     const a = (x?.band || []).map(b => BANDEIRAS[b].i).filter(i => AREAS[i]); if (a.length) { const i = esc(a); poe({ k: 'criar', a: i, m: 5, v: 2, t: `Criar uma lei sua sobre ${AREAS[i].n.toLowerCase()}` }); }
   }
   const ac = PEDE_ACAO.filter(([id]) => estadoAcao(id) && (id !== 'protesto' || (G.chefe[alvoNivel()] || G.chefe.nacao)?.p !== mp.s)); if (ac.length) { const [id, q, t] = esc(ac); poe({ k: 'acao', id, q, de: feitos(id), m: 5, v: 1, t: `${t}${q > 1 ? ` ${q} vezes` : ''}` }); }
@@ -149,7 +149,7 @@ function tickPedido() {
   if (!G.p.partido || G.dit || G.camp || G.fila.length) return; G.proxPed ??= Math.max(G.t, G.t0 + 1) + 2; if (G.t >= G.proxPed) pedirIdeia();
 }
 Object.assign(EV, {
-  pt_pedido: { dado: () => ({ l: baralha(ideiasPartido()).slice(0, 2), s: G.p.partido }), tit: p => `Uma ideia do ${p.s || 'partido'}`, txt: p => p.l.length ? `${QUEM_PEDE()} um passo a mais. Escolha o que combina com você, ou deixe para depois.` : 'A reunião terminou sem nenhuma ideia nova.', op: p => [...p.l.map(o => [o.t, () => { G.pedido = { ...o, s: G.p.partido, ini: G.t }; return `Combinado. Você tem ${mesesN(o.m)}, e o andamento aparece no Gabinete.`; }, `${mesesN(o.m)}. Em troca: ${premioTxt(o)}`]), ['Agora não', () => 'Eles entenderam. Quando quiser uma ideia, peça na aba Partido.']] },
+  pt_pedido: { dado: () => ({ l: baralha(ideiasPartido()).slice(0, 2), s: G.p.partido }), tit: p => `Uma ideia do ${p.s || 'partido'}`, txt: p => p.l.length ? `${QUEM_PEDE()} um passo a mais. Escolha o que combina com você, ou deixe para depois.` : 'A reunião terminou sem nenhuma ideia nova.', op: p => [...p.l.map(o => [o.t, () => { G.pedido = { ...o, s: G.p.partido, ini: G.t, ...(o.k === 'grupo' ? { de: G.p.gr[o.g] } : {}) }; if (andamento(G.pedido).ok) { G.pedido = null; return 'Quando você disse sim, já estava feito. Eles riscaram da lista, um pouco sem graça.'; } return `Combinado. Você tem ${mesesN(o.m)}, e o andamento aparece no Gabinete.`; }, `${mesesN(o.m)}. Em troca: ${premioTxt(o)}`]), ['Agora não', () => 'Eles entenderam. Quando quiser uma ideia, peça na aba Partido.']] },
   pt_feito: { dado: () => ({ o: { k: 'acao', t: 'Andar pelos bairros 3 vezes', v: 2, s: G.p.partido } }), tit: () => 'O partido notou', txt: p => `Você cumpriu o combinado: ${p.o.t}.`, op: p => {
     const pg = (o, pt) => { ef(o); if (PTG()) mexePt(pt); };
     return [['Receber o apoio da direção', () => { pg({ rel: p.o.v > 1 ? 9 : 6, infl: p.o.v > 1 ? 4 : 2, ...(p.o.v > 1 ? { caixa: 14 * ESCALA[meuNivel()] } : {}) }, { mil: 1 }); return 'Tapinha nas costas, foto na parede e o seu nome na próxima reunião.'; }, premioTxt(p.o)],

@@ -1,8 +1,8 @@
 // Catálogo de projetos de lei e tramitação.
 // n nome, d descrição, nv níveis, e/c posição ideológica, base efeitos permanentes nos indicadores, gr reação dos grupos, contas custo fiscal imediato, q 'const' exige quórum maior
 const LEIS = {
-  creches: { n: 'Creches em tempo integral', d: 'Vagas para toda criança de até cinco anos.', nv: ['cidade', 'estado'], e: -30, c: -20, base: { educacao: 6, emprego: 3 }, gr: { pobres: 6, trab: 5, jovens: 3 }, contas: -6 },
-  passe: { n: 'Tarifa zero no transporte', d: 'Ônibus de graça, pago com o orçamento.', nv: ['cidade'], e: -60, c: -20, base: { igualdade: 6, ambiente: 3 }, gr: { pobres: 8, jovens: 8, emp: -5 }, contas: -10 },
+  creches: { n: 'Creches em tempo integral', d: 'Vagas para toda criança de até cinco anos.', nv: ['cidade', 'estado', 'nacao'], e: -30, c: -20, base: { educacao: 6, emprego: 3 }, gr: { pobres: 6, trab: 5, jovens: 3 }, contas: -6 },
+  passe: { n: 'Tarifa zero no transporte', d: 'Ônibus de graça, pago com o orçamento.', nv: ['cidade', 'estado', 'nacao'], e: -60, c: -20, base: { igualdade: 6, ambiente: 3 }, gr: { pobres: 8, jovens: 8, emp: -5 }, contas: -10 },
   guarda: { n: 'Guarda municipal armada', d: 'Armas e poder de patrulha para a guarda.', nv: ['cidade'], e: 25, c: 55, base: { seguranca: 6, liberdade: -2 }, gr: { mil: 7, media: 4, jovens: -5 }, contas: -4 },
   plano: { n: 'Novo plano diretor', d: 'Libera prédios altos e novos bairros.', nv: ['cidade'], e: 45, c: 5, base: { economia: 4, infra: 4, ambiente: -4 }, gr: { emp: 9, media: 2, jovens: -3 }, contas: 5 },
   coleta: { n: 'Coleta seletiva obrigatória', d: 'Multa para quem não separar o lixo.', nv: ['cidade'], e: -10, c: -30, base: { ambiente: 7 }, gr: { jovens: 5, media: -2 }, contas: -2 },
@@ -43,6 +43,50 @@ const LEIS = {
   anistia: { n: 'Anistia para crimes políticos', d: 'Perdoa condenados e arquiva processos. Inclusive os seus.', nv: ['nacao'], e: 0, c: 20, base: { integridade: -10 }, gr: { media: -10, jovens: -7, pobres: -4 }, contas: 0, odio: -18, anistia: true },
   constituinte: { n: 'Nova Constituição', d: 'Refunda as regras do país com ampla participação.', nv: ['nacao'], e: -5, c: -10, base: { liberdade: 14, integridade: 9 }, gr: { jovens: 6, media: 4, trab: 4 }, contas: -3, q: 'const', constituinte: true, soChefe: true },
 };
+const porDecreto = () => !!(G.dit || G.flags.poderes && ehChefe());
+const fimDecreto = () => { if (!G.flags.poderes) return; G.flags.poderes = false; G.leis.nacao = G.leis.nacao.filter(x => x !== 'poderes'); };
+// ---------- as minhas leis, com o alcance de cada uma ----------
+// G.obra guarda { lei, nv, t, cargo, fim }. G.premio lembra o que já rendeu apoio, para a mesma lei não render duas vezes
+const LUGAR = { cidade: 'a cidade', estado: 'o estado', nacao: 'o país' };
+function obraAntiga() { // saves de antes só guardavam o nome da lei: vale o primeiro nível em que ela está em vigor e você teve cargo
+  if (G.obra) return; G.obra = []; G.premio = {}; const meus = NIVEIS.filter(n => [...G.hist, G.cargo || {}].some(h => cargoDef(h.id)?.nivel === n));
+  for (const lei of new Set(G.minhas || [])) { if (!LEIS[lei]) continue; const v = NIVEIS.filter(n => G.leis[n].includes(lei)), nv = v.find(n => meus.includes(n)) || v[0]; if (nv) { G.obra.push({ lei, nv }); G.premio[nv + ':' + lei] = 1; } }
+}
+const minhaEm = (lei, nv) => (G.obra || []).some(x => x.lei === lei && x.nv === nv && !x.fim);
+// lei sua que já vale em um lugar menor: não é novidade, é um passo adiante
+const veioDe = (lei, nv) => NIVEIS.slice(0, NIVEIS.indexOf(nv)).reverse().find(n => minhaEm(lei, n)) || null;
+const tituloLei = (lei, nv) => veioDe(lei, nv) ? `levar para ${LUGAR[nv]} a lei ${LEIS[lei].n}` : LEIS[lei].n;
+const destinosLei = (lei, nv) => NIVEIS.slice(NIVEIS.indexOf(nv) + 1).filter(n => PA().casas[n] && (LEIS[lei].minha || LEIS[lei].nv.includes(n)) && !G.leis[n].includes(lei));
+// dá para evoluir agora? true, ou o motivo de não dar
+function podeEvoluir(lei, nv) {
+  const d = destinosLei(lei, nv), n = meuNivel(); if (!d.length) return NIVEIS.slice(NIVEIS.indexOf(nv) + 1).some(x => G.leis[x].includes(lei)) ? 'Já vale em um lugar maior.' : 'Já está no maior alcance possível.';
+  if (!meuCargo() || !['leg', 'exec'].includes(meuCargo().tipo) || !d.includes(n)) return `Precisa de um cargo que cuide d${LUGAR[d[0]]}.`;
+  if (LEIS[lei].minha && !LEIS[lei].nv.includes(n)) { const l = LEIS[lei]; l.nv.push(n); const r = podePropor(lei); l.nv.pop(); return r; } return podePropor(lei);
+}
+function evoluir(lei, nv) { const n = meuNivel(), l = LEIS[lei]; if (podeEvoluir(lei, nv) !== true) return null; if (!l.nv.includes(n)) l.nv.push(n); return propor(lei); }
+// ---------- negociar com um partido por vez ----------
+const MAX_NEG = () => porDif([9, 7, 6]);
+const fechouNeg = pr => soma(Object.values(pr.neg || {}));
+function negocio(pr, s) {
+  const p = part(s), a = afinidadeLei(p, pr.lei, pr.revoga), n = pr.neg?.[s] || 0, peso = cadeiras(pr.nivel, s) / totalCasa(pr.nivel), lado = a > 55 ? 0 : a > 36 ? 1 : 2;
+  const v = (16 + G.p.attr.art * 2 + G.p.infl * 0.08 + comp('articulador') * 0.08) * [1, 0.75, 0.35][lado] * clamp(p.rel / 55, 0.5, 1.3) * porDif([1.2, 1, 0.8]) / (1 + n * 0.8);
+  return { s, lado, peso, v, custo: Math.round((3 + peso * 14 + lado) * porDif([0.8, 1, 1.25])), ch: clamp([82, 62, 34][lado] + (p.rel - 50) * 0.5 + G.p.attr.art * 3 - n * 12, 8, 95),
+    nao: n >= 2 ? 'Já cedeu o que podia.' : pr.mesNeg?.[s] === G.t ? 'Volte a conversar no mês que vem.' : fechouNeg(pr) >= MAX_NEG() ? 'Você já negociou demais este projeto.' : '' };
+}
+const mesaNeg = pr => Object.keys(G.casas[pr.nivel]).filter(s => part(s) && G.casas[pr.nivel][s] > 0).map(s => negocio(pr, s)).sort((a, b) => !!a.nao - !!b.nao || b.v * b.ch * b.peso - a.v * a.ch * a.peso);
+function negociar(id, s) {
+  const pr = G.projs.find(x => x.id == id); if (!pr || !part(s)) return null; const x = negocio(pr, s); if (x.nao || G.p.infl < x.custo || !gastar(1)) return null;
+  pr.neg ??= {}; pr.mesNeg ??= {}; pr.bonus ??= {}; pr.neg[s] = (pr.neg[s] || 0) + 1; pr.mesNeg[s] = G.t; ef({ infl: -x.custo }); const ok = chance(x.ch);
+  if (ok) pr.bonus[s] = (pr.bonus[s] || 0) + x.v; else if (x.lado === 2) pr.bonus[s] = (pr.bonus[s] || 0) - 4;
+  return res(ok ? 'Acordo fechado' : 'Sem acordo', `${ok ? esc([`O ${s} topou ajudar.`, `A bancada do ${s} saiu da sala sorrindo.`, `O ${s} pediu café, água e um carimbo. Fechado.`]) : x.lado === 2 ? `O ${s} é contra a ideia e ficou ofendido com a oferta.` : `O ${s} ouviu tudo e prometeu "analisar com carinho". Ou seja, não.`} Previsão agora: ${pctD(votosEsperados(pr) * 100)}.`);
+}
+function mobilizar(id) {
+  const pr = G.projs.find(x => x.id == id); if (!pr || (pr.rua || 0) >= 2 || !gastar(1)) return null; const v = clamp((pop() - 45) * 0.4 * porDif([1.2, 1, 0.8]), -8, 9) / (1 + (pr.rua || 0)); pr.geral = (pr.geral || 0) + v; pr.rua = (pr.rua || 0) + 1;
+  return res('Mobilização', `${v > 0 ? 'A pressão popular mexeu com os indecisos.' : 'O ato esvaziado animou os adversários.'} Previsão agora: ${pctD(votosEsperados(pr) * 100)}.`);
+}
+// segurar a votação para ter tempo de juntar votos
+const podeAdiar = pr => (pr.adiou || 0) < 3 && G.p.infl >= 2;
+function adiar(id) { const pr = G.projs.find(x => x.id == id); if (!pr || !podeAdiar(pr) || G.fila.length) return null; pr.adiou = (pr.adiou || 0) + 1; pr.m += 2; CHIPS = []; ef({ infl: -2 }); return res('Votação adiada', 'Alguém pediu vista, alguém perdeu a pasta. Você ganhou dois meses.'); }
 const projMax = () => ehExec() ? 3 : grau() >= 4 ? 2 : 1;
 const quorum = lei => LEIS[lei].q === 'const' ? PA().constit : 0.5;
 
@@ -58,13 +102,15 @@ function apoioPartido(p, proj) {
   const peso = q => cadeiras(proj.nivel, q.s) + 0.1, grupo = [p, ...l];
   return eu * 0.4 + 0.6 * soma(grupo.map(q => apoioProprio(q, proj) * peso(q))) / soma(grupo.map(peso));
 }
+// partido sem posição conhecida sobre a lei: fica neutro até quando a proposta vem de casa
+const semLado = (s, lei) => G.pais === 'br' && s === 'MISSÃO' && lei === 'religioso';
 function apoioProprio(p, proj) {
   const l = LEIS[proj.lei]; let x = afinidadeLei(p, proj.lei, proj.revoga);
-  if (proj.autor === 'eu') { x += (p.rel - 48) * 0.65 + (p.s === G.p.partido ? 24 : 0) + (ehExec() && G.coal.includes(p.s) ? 20 : 0) + (pop() - 50) * 0.35; }
-  else { const c = G.chefe[proj.nivel]; if (c && c.p === p.s) x += 14; }
+  if (proj.autor === 'eu') { x += (p.rel - 48) * 0.65 + (p.s === G.p.partido && !semLado(p.s, proj.lei) ? 24 : 0) + (ehExec() && G.coal.includes(p.s) ? 20 : 0) + (pop() - 50) * 0.35 - porDif([-3, 0, 4]) + (!proj.revoga && veioDe(proj.lei, proj.nivel) ? 4 : 0); }
+  else { const c = G.chefe[proj.nivel]; if (c && c.p === p.s && !semLado(p.s, proj.lei)) x += 14; }
   if (!proj.revoga) x -= (l.odio || 0) + (l.abuso || 0);
   if (PA().carimbo && G.regime === 'partido_unico') x += 38;
-  x += (proj.geral || 0) + (proj.bonus?.[p.s] || 0);
+  x += (proj.geral || 0) + (proj.bonus?.[p.s] || 0) + bonusAssembleia(proj);
   return clamp(x, 3, 97) / 100;
 }
 function votosEsperados(proj) { let s = 0; for (const k in G.casas[proj.nivel]) { const p = part(k); if (p) s += G.casas[proj.nivel][k] * apoioPartido(p, proj); } return s / totalCasa(proj.nivel); }
@@ -85,9 +131,10 @@ function podePropor(lei, revoga) {
 }
 function propor(lei, revoga) {
   const n = meuNivel(), l = LEIS[lei]; if (l.minha) l.uso ??= G.t;
-  if (G.dit || G.flags.poderes) { sancionar({ lei, nivel: n, autor: 'eu', revoga }); ef({ fama: 1 }); return `Decreto assinado: ${revoga ? 'fim de ' : ''}${l.n}. Já está valendo.`; }
+  if (porDecreto()) { sancionar({ lei, nivel: n, autor: 'eu', revoga }); ef({ fama: 1 }); return `Decreto assinado: ${revoga ? 'fim de ' : ''}${l.n}. Já está valendo.`; }
+  const nome = revoga ? 'revogação de ' + l.n : tituloLei(lei, n);
   G.projs.push({ id: ++ultId, lei, nivel: n, autor: 'eu', revoga: !!revoga, fase: 'comissao', m: 1, bonus: {}, geral: 0 });
-  noticia(`${G.p.n} apresenta projeto: ${revoga ? 'revogação de ' : ''}${l.n}.`); ef({ fama: 1.5, infl: -1 });
+  noticia(`${G.p.n} apresenta projeto: ${nome}.`); ef({ fama: 1.5, infl: -1 });
   const mp = meuPartido(), a = mp && !mp.meu && G.regime !== 'partido_unico' ? afinidadeLei(mp, lei, revoga) : 50; let extra = '';
   if (a > 74) { ef({ rel: 2 }); extra = ` É uma bandeira do ${mp.s}, e a direção gostou.`; } else if (a < 24) { ef({ rel: -5 }); extra = ` A proposta contraria o ${mp.s}, e a direção cobrou explicações.`; }
   return `O projeto foi protocolado e seguiu para a comissão. Use os próximos meses para juntar votos.${extra}`;
@@ -100,11 +147,18 @@ function sancionar(pr) {
   const e = G.ent[pr.nivel]; for (const k in base) { e.base[k] = subir(e.base[k], base[k]); e.ind[k] = clamp(e.ind[k] + base[k] * 0.3); } e.ind.contas = clamp(e.ind.contas + l.contas * s);
   if (l.crime) for (const f of G.crime.fac) { f.poder = clamp(f.poder + l.crime * s); if (pr.autor === 'eu') f.rel = clamp(f.rel - 12 * s, -100, 100); }
   if (pr.autor === 'eu') {
-    for (const k in l.gr) { addGr(k, l.gr[k] * s); if (l.gr[k] * s > 0) entregar(k, l.gr[k] * s * 1.7); } addFama(3, pr.nivel); G.p.infl = clamp(G.p.infl + 4); G.minhasLeis++; G.minhas = (G.minhas || []).filter(x => x !== pr.lei); if (!pr.revoga) G.minhas.push(pr.lei); crescer('art', 26); if (G.minhasLeis >= 10) conquista('reformador'); if (l.minha && !pr.revoga) conquista('autor');
+    // cada lei rende uma vez só em cada lugar; revogar não conta como lei aprovada
+    G.obra ??= []; G.premio ??= {}; const id = pr.nivel + ':' + pr.lei, chave = (pr.revoga ? 'fim:' : '') + id, novo = !G.premio[chave]; G.premio[chave] = 1;
+    if (novo) for (const k in l.gr) { addGr(k, l.gr[k] * s); if (!pr.revoga && l.gr[k] > 0) entregar(k, l.gr[k] * 1.7); }
+    if (pr.revoga) { for (const x of G.obra) if (x.lei === pr.lei && x.nv === pr.nivel) x.fim ??= G.t; if (novo) G.p.infl = clamp(G.p.infl + 1); }
+    else {
+      G.obra = G.obra.filter(x => x.lei !== pr.lei || x.nv !== pr.nivel); G.obra.push({ lei: pr.lei, nv: pr.nivel, t: G.t, cargo: G.cargo?.id });
+      if (novo) { addFama(3, pr.nivel); G.p.infl = clamp(G.p.infl + 4); G.minhasLeis++; crescer('art', 26); leiPt(pr); ganhaFieis(pr.nivel, 7); lembrar('eco_lei', 14, 28, { lei: pr.lei, nv: pr.nivel }, 2); }
+    }
+    G.minhas = [...new Set(G.obra.filter(x => !x.fim).map(x => x.lei))]; if (G.minhasLeis >= 10) conquista('reformador'); if (l.minha && !pr.revoga) conquista('autor');
     if (l.abuso && !pr.revoga) { G.solidez = clamp(G.solidez - l.abuso * 0.6); G.p.integ = clamp(G.p.integ - l.abuso * 0.4); }
     if (l.anistia && !pr.revoga) { G.p.prov = 0; G.proc = null; G.ineleg = 0; }
     if (pr.lei === 'reeleicao') G.flags.semLimite = !pr.revoga; if (pr.lei === 'poderes') G.flags.poderes = !pr.revoga;
-    leiPt(pr); ganhaFieis(pr.nivel, 7); if (!pr.revoga) lembrar('eco_lei', 14, 28, { lei: pr.lei, nv: pr.nivel });
     if (l.constituinte) { G.solidez = clamp(G.solidez + 14); conquista('constituinte'); }
   }
   noticia(`${pr.revoga ? 'Revogada' : 'Entra em vigor'}: ${l.n} (${G.ent[pr.nivel].nome}).`, pr.autor === 'eu' ? 1 : 0);
@@ -113,7 +167,7 @@ function tickLegislativo() {
   for (const pr of [...G.projs]) {
     pr.m--; if (pr.m > 0) continue;
     if (pr.fase === 'comissao') {
-      if (pr.autor === 'eu' && !ehExec() && chance(clamp(34 - G.p.infl * 0.35 - (pr.geral || 0), 4, 40))) { pr.m = 2; noticia(`Projeto de ${LEIS[pr.lei].n} fica parado na comissão.`, -1); continue; }
+      if (pr.autor === 'eu' && !ehExec() && chance(clamp(34 - G.p.infl * 0.35 - clamp((votosEsperados(pr) - 0.45) * 60, -10, 20), 4, 40))) { pr.m = 2; noticia(`Projeto de ${LEIS[pr.lei].n} fica parado na comissão.`, -1); continue; }
       pr.fase = 'plenario'; pr.m = pr.autor === 'eu' ? 2 : 1; if (pr.autor === 'eu') noticia(`${LEIS[pr.lei].n} será votado no plenário no mês que vem ou no seguinte.`); pedirEmenda(pr); continue;
     }
     if (pr.fase === 'plenario' || pr.fase === 'senado') {

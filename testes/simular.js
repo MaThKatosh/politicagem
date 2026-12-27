@@ -3,7 +3,7 @@
 const vm = require('vm'), fs = require('fs'), path = require('path');
 const dir = path.join(__dirname, '..', 'js');
 const ctx = vm.createContext({ console, process, localStorage: { setItem() { }, getItem() { return null; } } });
-let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'legado', 'tentacao', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
+let src = ['paises', 'partidos', 'politicos', 'mundo', 'nucleo', 'leis', 'eleicoes', 'acoes', 'poder', 'debate', 'eventos', 'partido', 'cobranca', 'trajetoria', 'rival', 'cidade', 'autoria', 'campanha', 'rotina', 'sala', 'gente', 'cpi', 'casos', 'derrota', 'conduta', 'palacio', 'legado', 'tentacao', 'precos', 'resumo', 'dinheiro', 'arte'].map(f => fs.readFileSync(path.join(dir, f + '.js'), 'utf8')).join('\n');
 src += `
 const telaResultado=()=>'',telaVotacao=()=>'',telaParlamento=()=>'',barraVoto=()=>'';
 function checar(o,cam='G'){for(const k in o){const v=o[k];if(typeof v==='number'&&!Number.isFinite(v))throw new Error('número inválido em '+cam+'.'+k);if(v&&typeof v==='object')checar(v,cam+'.'+k);}}
